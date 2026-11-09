@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YT Playlist Decay
 // @namespace    https://github.com/chirag127
-// @version      1.0.1
+// @version      1.0.2
 // @description  Scores each playlist row for how likely you are to ever watch it — deep in the list, long, on a big playlist — and ranks the worst offenders. Read-only.
 // @author       chirag127
 // @license      MIT
@@ -86,26 +86,9 @@
   }
 
   function rowInfo(node, index) {
-    const vm = node.data && node.data.lockupViewModel ? Ytk.lockupToItem(node.data.lockupViewModel) : null;
-    let id = (vm && vm.id) || '';
-    if (!id && node.contentId && /^[A-Za-z0-9_-]{11}$/.test(node.contentId)) id = node.contentId;
-    if (!id) {
-      const anchor = node.querySelector('a[href*="v="]');
-      const match = anchor ? (anchor.getAttribute('href') || '').match(ID_RE) : null;
-      if (match) id = match[1];
-    }
-    let title = (vm && vm.title) || '';
-    if (!title) {
-      const el = node.querySelector(TITLE_SEL);
-      title = el ? (el.getAttribute('title') || el.textContent || '').trim() : '';
-    }
-    return {
-      id: id,
-      index: index,
-      title: title,
-      duration: durationOf(node, vm),
-      watched: !!node.querySelector(WATCHED_SEL)
-    };
+    var base = Ytk.readRowNode(node);
+    if (!base || !base.id) return { id: '', index: index, title: '', duration: '', watched: false };
+    return { id: base.id, index: index, title: base.title, duration: base.duration, watched: base.watched };
   }
 
   function readRows() {
