@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         YT Playlist Decay
 // @namespace    https://github.com/chirag127
-// @version      1.0.0
+// @version      1.0.1
 // @description  Scores each playlist row for how likely you are to ever watch it — deep in the list, long, on a big playlist — and ranks the worst offenders. Read-only.
 // @author       chirag127
 // @license      MIT
 // @match        https://www.youtube.com/*
-// @require      https://raw.githubusercontent.com/chirag127/yt-core-lib/main/yt-core-lib-1.3.0.js
+// @require      https://raw.githubusercontent.com/chirag127/yt-core-lib/main/yt-core-lib-1.4.0.js
 // @downloadURL  https://raw.githubusercontent.com/chirag127/yt-playlist-decay-userscript/main/yt-playlist-decay.user.js
 // @updateURL    https://raw.githubusercontent.com/chirag127/yt-playlist-decay-userscript/main/yt-playlist-decay.user.js
 // @grant        GM_getValue

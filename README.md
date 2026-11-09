@@ -1,64 +1,57 @@
 # YT Playlist Decay
 
-Ranks playlist rows by "will I ever watch this" and lists the worst offenders with their score and
-duration. Read-only: it ranks, you decide.
+Which rows of this playlist are you never going to watch?
+
+The **Decay** button on the shared toolbar scores every row that has rendered and ranks the worst
+offenders: score first, then duration. It is a reading exercise, not an action — the script cannot
+remove, reorder or play anything.
+
+## The score
+
+| Part | Weight | Why |
+|---|---|---|
+| Base | 10 | every row starts somewhere |
+| Depth in the list | up to 45 | the further down, the longer it has been sitting there unwatched |
+| Length | up to 30 | a long video you keep skipping is the expensive one; it stops adding score at 1.5× the "long video" threshold |
+| Playlist size | up to 15 | a 400-row playlist is a different problem from a 12-row one |
+| Watching progress | −40 | YouTube already shows a red progress bar, so the row is not a stranger |
+
+Clamped to 0–100 and rounded. A row with no readable duration is scored as if it were short, so it
+ranks lower than it may deserve — the panel says so when that happens.
+
+A **high score is a candidate to drop, not a verdict.** Nothing is deleted by this script.
 
 ## Where it runs
 
-Playlist pages (`/playlist?list=…`) and the watch page when a playlist sidebar is open.
-
-## Install
-
-Read the [install guide](https://github.com/chirag127/userscript-install-guide), then:
-
-```
-https://github.com/chirag127/yt-playlist-decay-userscript/raw/main/yt-playlist-decay.user.js
-```
-
-Requires [`yt-core-lib`](https://github.com/chirag127/yt-core-lib), pulled in with `@require`.
-You do not install the core yourself.
-
-## How the score is built
-
-0–100, and every term is something the page already shows:
-
-| Fact | Effect |
-|---|---|
-| Resume / progress bar on the thumbnail (already started) | −penalty (default −60) |
-| Duration over 60 min / 30–60 min / 10–30 min | +22 / +12 / +5 |
-| Row sits in the top 40 | −25 |
-| Row is 150th or deeper | +30 |
-| Playlist has more than 300 rendered rows | +10 |
-
-Unavailable rows are not scored here — that is `yt-playlist-prune-userscript`'s job.
-
-## Use it
-
-One toolbar button, **Decay**, opens a panel: the summary (rows, already started, total runtime,
-how many score at or above your threshold) and then the top rows, highest score first, with `▶` for
-already started and the duration.
+- `youtube.com/playlist?list=…`
+- the playlist panel on a watch page
 
 ## Settings
 
-Exactly one context-menu entry, called **Settings…**:
+One entry — **Settings…** — opens the shared settings popup.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| Rows to list | 80 | how many of the worst rows are drawn |
-| Only list rows scoring at least | 40 | the threshold |
-| Penalty for a video you already started | 60 | 0 ignores the resume bar entirely |
+| Field | Key | Default | Purpose |
+|---|---|---|---|
+| Lowest score to list | `decayMinScore` | 40 | 0–100; lower it to see mildly suspicious rows |
+| Rows to show | `decayMaxRows` | 80 | highest score first, 1–300 |
+| A long video is this many minutes | `decayLongMinutes` | 60 | the length threshold; 5 minutes is the floor |
 
-## Storage
+The popup also has a **Rank this playlist now** button, and the `Settings…` merge keeps those three
+keys in storage.
 
-None of its own. It reads the shared `ytk.settings` for the three knobs above.
+## What it does not do
 
-## What it does NOT do
+- It does not remove anything from the playlist and does not open the row's menu.
+- It does not deep-scan through the API. It ranks the rows YouTube has rendered, so scroll a long
+  playlist first — the panel repeats that reminder.
+- It does not know your watch history. "Watched" means YouTube drew a progress bar on the row.
 
-- It never removes, saves, reorders or otherwise changes anything — no InnerTube writes at all.
-- It never fetches the full playlist: it scores the rows YouTube has actually rendered, so scroll
-  or use the stats script's Deep scan before trusting a total.
-- It has no AI step and makes no network requests.
+## Install
 
-## License
+Follow the [install guide](https://github.com/chirag127/userscript-install-guide). The script
+`@require`s [yt-core-lib](https://github.com/chirag127/yt-core-lib), which is never installed on
+its own.
 
-MIT
+## Docs
+
+Collection documentation is single-sourced in the workspace bundle: `c:\ws\docs\okf\`.

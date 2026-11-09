@@ -1,52 +1,56 @@
-# AGENTS.md — yt-playlist-decay-userscript
+# AGENTS.md — YT Playlist Decay
 
-Read the collection [`AGENTS.md`](../AGENTS.md) and [`PLAN.md`](../PLAN.md) first. Documentation
-lives once in the umbrella repo at `c:\ws\docs\okf\` — do not copy it here.
+Read the collection rules first: [`../AGENTS.md`](../AGENTS.md). Documentation lives once in
+`c:\ws\docs\okf\` — do not create an `okf/` copy here.
 
-## Rules for this script
+## What this repo is
 
-1. Requires `yt-core-lib`. Never copy storage, InnerTube or UI code here.
-2. **EXACTLY ONE context-menu entry**: `Settings…` calling `Ytk.openSettings({...})`.
-3. The action button comes from `Ytk.mountToolbar`. Never draw a bar or a floating widget.
-4. No `innerHTML` — YouTube enforces Trusted Types and the throw is silent inside handlers.
-5. **Strictly read-only.** No `Ytk.addVideos`, `Ytk.removeVideos`, no InnerTube writes, no AI call.
-   Ranking is advice, never action.
-6. Gate on `Ytk.featureOn('decay', true)` and return early when off, then guard on the page.
-7. Keep the score **transparent and documented** (header comment + README table). If a term is added,
-   document it in both places, and keep the result clamped to 0–100.
-8. Do not store anything. The three knobs are read from the shared `ytk.settings`; storage of
-   feature state belongs to the settings script and the core.
+One userscript, one job: rank the rows of a playlist by how unlikely the user is to ever watch
+them. Strictly read-only.
 
-## Verified DOM facts
+## Non-negotiables
 
-- Rows: `yt-lockup-view-model` (current), `ytd-playlist-video-renderer`, and the sidebar
-  `ytd-playlist-panel-video-renderer`.
-- Lockup id = `node.contentId`; title = `node.metadata.lockupMetadataViewModel.title.content`.
-- Duration exists only as a string (`/^\d{1,2}:\d{2}(?::\d{2})?$/`) found by a deep walk of
-  `content` / `text` keys.
-- "Already watched" is `yt-thumbnail-overlay-progress-bar-view-model` or
-  `ytd-thumbnail-overlay-resume-playback-renderer` inside the row. It means *watched or started* —
-  YouTube does not distinguish, which is why the penalty is configurable.
+1. **Exactly one context-menu entry**, `Settings…`, calling `Ytk.openSettings` — nothing else.
+2. **No `innerHTML`.** The ranking is drawn with `Ytk.kv`, `Ytk.note` and `Ytk.h`.
+3. **Shared toolbar only:** `Ytk.mountToolbar([{ label: 'Decay', run: decay }])`.
+4. **Reads only.** No `addVideos`, `removeVideos`, `createPlaylist`, no click on a row's menu.
+   If a future change wants to act on the ranking, it belongs in a different repo.
+5. **Core is required, pinned:** `@require …/yt-core-lib-1.3.0.js`. Duration parsing is
+   `Ytk.parseDuration` and the lockup row shape is `Ytk.lockupToItem`; do not re-implement either.
+6. **Every weight stays visible.** The panel states in one sentence what moves the score, and the
+   README has the weights table. A ranking the user cannot explain is a bug.
 
-## Known limitation
+## Why the code looks the way it does
 
-`total` (playlist size) is the number of **rendered** rows, not the playlist's real length: YouTube
-only renders what you scroll past. A 900-video playlist scored from 60 rendered rows looks smaller
-than it is. Deep scanning the playlist through InnerTube would fix it; it was deliberately not added
-so this script stays network-free.
+- **Two row shapes.** `yt-lockup-view-model` carries its id in `node.contentId` and its duration in
+  the view-model's `content`/`text`/`simpleText` strings; legacy `ytd-playlist-video-renderer` rows
+  put the duration in `#time-status #text`. `durationOf()` tries the lockup view model, then
+  `Ytk.deepTexts(node.data)`, then the legacy badge, then any anchor whose text matches
+  `/^\d{1,2}:\d{2}(?::\d{2})?$/`.
+- **Depth uses the rendered order**, `index / (rows.length - 1)`, so a partially scrolled playlist
+  still produces a usable ranking, just over a shorter list.
+- **Unknown durations get 0.15 of the length weight**, not zero: a row with no duration is more
+  suspicious than a five-minute one, and the panel says the ranking is therefore conservative.
+- **`num()` exists for a reason.** Script-specific keys are read from `raw()`
+  (`Ytk.storeGet('settings', {})`) because `Ytk.settings()` only returns the core's own `DEFAULTS`
+  keys. `num()` reads them without `|| default`, which would turn a stored `0` into the default.
+- **Field defaults come from storage.** `openSettings` resolves each field through
+  `Ytk.settings()`, so a `decay*` key cannot be seen there; each `def` is seeded from `raw()` so the
+  popup shows the saved value instead of a hard-coded default.
+- **Settings survive because of `onSave`.** Core 1.3.0's save path rebuilds `ytk.settings` from the
+  core defaults and drops unknown keys. The `onSave` merge restores `decayMinScore`,
+  `decayMaxRows` and `decayLongMinutes`.
+- **The AI grants stay.** The settings popup renders the shared AI section, which calls
+  `GM_xmlhttpRequest`; without `@grant GM_xmlhttpRequest` + `@connect *` its test fails.
 
-## Not verified live
+## Verification before claiming a change works
 
-The scoring weights come from the old toolkit and were never validated against a real "I actually
-deleted this" dataset. They are a heuristic; treat a score of 60 as a suggestion, not a verdict.
+```bash
+node --check yt-playlist-decay.user.js
+grep -c "GM_registerMenuCommand('Settings…', settingsPopup);" yt-playlist-decay.user.js   # 1
+grep -c "innerHTML" yt-playlist-decay.user.js                                            # 0
+```
 
-## Shared toolbar caveat (core 1.2.0)
-
-Each userscript runs in its own sandbox, so the core's `toolbarEl` module state is **per script**.
-With several collection scripts installed, core 1.2.0 therefore draws one `.ytk2-bar` per script, all
-at `left:16px;bottom:16px` — they overlap and only the top one is clickable. Core **1.3.0** fixes it
-by reusing the bar already in the DOM (`toolbarEl = document.querySelector('.ytk2-bar')`).
-
-This repo pins the versioned `yt-core-lib-1.2.0.js` URL on purpose (immutable require, no surprise
-core changes). When the collection moves to 1.3.0 on `main`, bump the `@require` here in the same
-commit as the rest — do not point at the unversioned `yt-core-lib.js`.
+Then sanity-check the arithmetic on a real playlist: a watched row must rank below an unwatched row
+at the same depth, a 2-hour row must outrank a 3-minute row at the same depth, and the row count in
+the panel must never exceed `decayMaxRows`. Static checks alone are not a live test.
