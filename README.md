@@ -1,3 +1,5 @@
+> Maintained in [chirag127/yt-playlist-decay-userscript](https://github.com/chirag127/yt-playlist-decay-userscript). [Install](https://raw.githubusercontent.com/chirag127/yt-playlist-decay-userscript/main/yt-playlist-decay.user.js) · [Catalog](https://chirag127.github.io/userscripts/)
+
 # YT Playlist Decay
 
 Which rows of this playlist are you never going to watch?
