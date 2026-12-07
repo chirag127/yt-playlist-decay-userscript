@@ -54,6 +54,25 @@ Follow the [install guide](https://github.com/chirag127/userscript-install-guide
 `@require`s [yt-core-lib](https://github.com/chirag127/yt-core-lib), which is never installed on
 its own.
 
+## Test
+
+There is no test suite. The checks from AGENTS.md are:
+
+```bash
+node --check yt-playlist-decay.user.js
+grep -c "GM_registerMenuCommand('Settings…', settingsPopup);" yt-playlist-decay.user.js   # 1
+grep -c "innerHTML" yt-playlist-decay.user.js                                            # 0
+```
+
+To run it, install the script in a userscript manager and open a YouTube playlist.
+
+## Project layout
+
+- `yt-playlist-decay.user.js` - the whole script.
+- `AGENTS.md` - rules for agents editing this repo.
+- `okf/` - repo knowledge: [index](okf/index.md), architecture, commands, decisions.
+
 ## Docs
 
-Collection documentation is single-sourced in the workspace bundle: `c:\ws\docs\okf\`.
+Repo knowledge lives in [`okf/index.md`](okf/index.md). Collection-wide rules live in the
+collection AGENTS.md.
