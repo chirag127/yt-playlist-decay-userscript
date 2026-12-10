@@ -1,7 +1,6 @@
-# AGENTS.md — YT Playlist Decay
+# yt-playlist-decay
 
-Read the collection rules first: [`../AGENTS.md`](../AGENTS.md). Documentation lives once in
-`c:\ws\docs\okf\` — do not create an `okf/` copy here.
+Read the collection [AGENTS.md](../../AGENTS.md) first.
 
 ## What this repo is
 
@@ -15,7 +14,7 @@ them. Strictly read-only.
 3. **Shared toolbar only:** `Ytk.mountToolbar([{ label: 'Decay', run: decay }])`.
 4. **Reads only.** No `addVideos`, `removeVideos`, `createPlaylist`, no click on a row's menu.
    If a future change wants to act on the ranking, it belongs in a different repo.
-5. **Core is required, pinned:** `@require …/yt-core-lib-1.3.0.js`. Duration parsing is
+5. **Core is required, pinned:** `@require …/yt-core-lib-1.4.0.js`. Duration parsing is
    `Ytk.parseDuration` and the lockup row shape is `Ytk.lockupToItem`; do not re-implement either.
 6. **Every weight stays visible.** The panel states in one sentence what moves the score, and the
    README has the weights table. A ranking the user cannot explain is a bug.
@@ -54,3 +53,11 @@ grep -c "innerHTML" yt-playlist-decay.user.js                                   
 Then sanity-check the arithmetic on a real playlist: a watched row must rank below an unwatched row
 at the same depth, a 2-hour row must outrank a 3-minute row at the same depth, and the row count in
 the panel must never exceed `decayMaxRows`. Static checks alone are not a live test.
+
+## Why this file remains
+
+These rules preserve this script's platform-specific behavior and compatibility boundaries; the collection guide does not define them.
+
+## Local syntax check
+
+Run `node --check yt-playlist-decay.user.js` from this repository. This checks syntax, not installed or live-site behavior.
